@@ -106,10 +106,48 @@ module vlsu import ara_pkg::*; import rvv_pkg::*; #(
   assign load_complete_o  = load_complete;
   assign store_complete_o = store_complete;
 
+  logic [31:0] total_cnt;
+  logic [31:0] strided_cnt;
+  logic [31:0] indexed_cnt;
+  logic is_strided_d, is_indexed_d;
+  logic is_strided_q, is_indexed_q;
+  logic [31:0] processing_strided, processing_indexed;
+
+  assign is_strided_d = ((pe_req_i.op == VLSE) | (pe_req_i.op == VSSE));
+  assign is_indexed_d = ((pe_req_i.op == VLXE) | (pe_req_i.op == VSXE));
+
   logic stu_current_burst_exception, ldu_current_burst_exception;
   assign lsu_current_burst_exception_o = stu_current_burst_exception | ldu_current_burst_exception;
 
   `FF(lsu_ex_flush_done_o, lsu_ex_flush_i, 1'b0, clk_i, rst_ni);
+
+  //Cycle counter that measures how many cycles are spend on strided, segment and indexed accesses
+  always_ff @(posedge clk_i or negedge rst_ni) begin : cycle_counter
+    if(!rst_ni) begin
+      total_cnt <= '0;
+      strided_cnt <= '0;
+      indexed_cnt <= '0;
+    end
+    else begin
+      total_cnt <= total_cnt + 1;
+
+      if(is_strided_d) begin
+        strided_cnt <= strided_cnt + 1;
+      end
+      else if(is_indexed_d) begin
+        indexed_cnt <= indexed_cnt + 1;
+      end
+    end
+  end
+
+  final begin
+    $display("==========================================================");
+    $display("[VLSU CYCLE PROFILE]");
+    $display("  Total Sim Cycles        : %0d", total_cnt);
+    $display("    - Strided             : %0d (%.2f%%)", strided_cnt, 100.0 * real'(strided_cnt) / real'(total_cnt));
+    $display("    - Indexed             : %0d (%.2f%%)", indexed_cnt, 100.0 * real'(indexed_cnt) / real'(total_cnt));
+    $display("==========================================================");
+  end
 
   ///////////////////
   //  Definitions  //

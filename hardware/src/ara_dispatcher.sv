@@ -138,17 +138,29 @@ module ara_dispatcher import ara_pkg::*; import rvv_pkg::*; #(
 
   ara_req_t ara_req, ara_req_d;
   logic     ara_req_valid, ara_req_valid_d;
+  logic [31:0] ara_cycles_cnt;
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
       ara_req_o       <= '0;
       ara_req_valid_o <= 1'b0;
+      ara_cycles_cnt   <= '0;
     end else begin
       if (ara_req_ready_i) begin
         ara_req_o       <= ara_req_d;
         ara_req_valid_o <= ara_req_valid_d;
       end
+      if (acc_req_i.req_valid) begin
+        ara_cycles_cnt   <= ara_cycles_cnt + 1;
+      end
     end
+  end
+
+  final begin
+    $display("==========================================================");
+    $display("[ARA CYCLES PROFILE]");
+    $display("  Total Sim Cycles In Ara        : %0d", ara_cycles_cnt);
+    $display("==========================================================");
   end
 
   /////////////
